@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="description" content="Aster TTS — 3 mesin teks-ke-suara: Arbo Nano Sam v3 Plus (ultra ringan utama), Tutur Nina/Omar v3 (VITS id/en), dan Supertonic 3 Plus (31 bahasa, 10 suara preset).">
+<title>Aster TTS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#0b0f14; --bg2:#10161f; --card:#151d29; --card2:#1a2434;
+    --line:#26334a; --text:#eef3fa; --muted:#9db0c7; --faint:#6f8299;
+    --accent:#5eead4; --accent2:#38bdf8; --accent-ink:#06231f;
+    --danger:#fda4af; --ok:#6ee7b7; --warn:#fcd34d;
+    --radius:20px; --radius-s:14px;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; min-height:100dvh; color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(560px 320px at 85% -60px, rgba(56,189,248,.16), transparent 65%),
+      radial-gradient(520px 300px at -10% 12%, rgba(94,234,212,.10), transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 340px);
+  }
+  .wrap{max-width:480px;margin:0 auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+  header{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
+  .logo{width:46px;height:46px;border-radius:14px;flex:0 0 auto;box-shadow:0 8px 24px rgba(56,189,248,.25)}
+  .brand{flex:1;min-width:0}
+  .brand h1{font-size:21px;line-height:1.1;margin:0;letter-spacing:-.02em}
+  .brand p{margin:3px 0 0;color:var(--muted);font-size:12.5px;line-height:1.35}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+    border:1px solid var(--line);background:rgba(21,29,41,.85);color:var(--muted);
+    font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+  .pill.ready .dot{background:var(--ok)}
+  .pill.off .dot{background:var(--danger)}
+  .card{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin:0 0 14px;box-shadow:0 14px 34px rgba(0,0,0,.28);
+  }
+  .card h2{font-size:14px;margin:0 0 12px;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+  .card h2 svg{width:17px;height:17px;color:var(--accent);flex:0 0 auto}
+  label.field,.field{display:block;font-size:12.5px;font-weight:650;color:var(--muted);margin:0 0 8px}
+  textarea,input[type="text"]{
+    width:100%;border:1px solid var(--line);
+    background:#0d131d;color:var(--text);border-radius:var(--radius-s);
+    padding:14px;font:inherit;font-size:16px;line-height:1.55;outline:none;
+  }
+  input[type="text"]{padding:11px 12px;font-size:14.5px}
+  textarea{min-height:118px;resize:vertical}
+  textarea::placeholder,input::placeholder{color:var(--faint)}
+  textarea:focus,select:focus,button:focus-visible,input:focus-visible{
+    outline:2px solid var(--accent2);outline-offset:2px;
+  }
+  .row{display:flex;align-items:center;gap:10px}
+  .row.between{justify-content:space-between}
+  .count{color:var(--faint);font-size:12px;font-variant-numeric:tabular-nums}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip-btn,.seg button,.voice{
+    appearance:none;border:1px solid var(--line);background:#0d131d;color:var(--muted);
+    font:inherit;font-size:13px;font-weight:600;border-radius:999px;padding:8px 13px;cursor:pointer;
+    transition:border-color .15s,color .15s,background .15s,transform .1s;
+  }
+  .chip-btn:active,.seg button:active,.voice:active{transform:scale(.97)}
+  .chip-btn:hover{color:var(--text);border-color:#3b4f70}
+  .chip-btn code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  select{
+    width:100%;appearance:none;border:1px solid var(--line);background:#0d131d;color:var(--text);
+    border-radius:12px;padding:11px 36px 11px 12px;font:inherit;font-size:14.5px;cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239db0c7' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;
+  }
+  /* Pemilih mesin: 3 kartu */
+  .engines{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .engine{
+    appearance:none;text-align:left;cursor:pointer;font:inherit;color:var(--muted);
+    border:1px solid var(--line);background:#0d131d;border-radius:16px;padding:11px 10px 10px;
+    transition:border-color .15s,background .15s,color .15s,transform .1s;min-width:0;
+  }
+  .engine:active{transform:scale(.98)}
+  .engine .badge{
+    display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--accent-ink);background:linear-gradient(135deg,var(--accent),var(--accent2));
+    border-radius:999px;padding:2px 7px;margin-bottom:6px;white-space:normal;overflow-wrap:anywhere;
+  }
+  .engine b{display:block;font-size:13.5px;line-height:1.2;color:var(--text);overflow-wrap:anywhere}
+  .engine small{display:block;font-size:10.5px;line-height:1.35;color:var(--faint);margin-top:3px;font-weight:600}
+  .engine .estate{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;margin-top:7px;color:var(--warn)}
+  .engine .estate .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  .engine .estate.ready{color:var(--ok)}
+  .engine .estate.off{color:var(--danger)}
+  .engine[aria-checked="true"]{background:rgba(94,234,212,.10);border-color:var(--accent);color:var(--text);box-shadow:0 0 0 1px var(--accent) inset}
+  .engine-detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+  .engine-detail b{font-size:14px}
+  .engine-detail p{margin:4px 0 0;color:var(--muted);font-size:12.5px;line-height:1.55}
+  .voices{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .voice-cell{display:grid;gap:6px}
+  .voice{width:100%;border-radius:13px;padding:10px 2px 8px;text-align:center;line-height:1.15}
+  .voice-test{
+    appearance:none;border:1px solid var(--line);background:transparent;color:var(--muted);
+    font:inherit;font-size:11px;font-weight:700;border-radius:10px;padding:6px 2px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:4px;
+    transition:border-color .15s,color .15s,transform .1s;
+  }
+  .voice-test svg{width:11px;height:11px;color:var(--accent)}
+  .voice-test:active{transform:scale(.96)}
+  .voice-test:disabled{opacity:.42;cursor:not-allowed}
+  .voice b{display:block;font-size:14.5px;color:var(--text)}
+  .voice span{display:block;font-size:10px;font-weight:600;color:var(--faint);margin-top:2px}
+  .voice[aria-checked="true"]{background:rgba(94,234,212,.13);border-color:var(--accent);color:var(--text)}
+  .voice[aria-checked="true"] span{color:var(--accent)}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:#0d131d;border:1px solid var(--line);border-radius:13px;padding:4px}
+  .seg button{border:0;background:transparent;border-radius:9px;padding:9px 4px}
+  .seg button[aria-pressed="true"]{background:#243349;color:var(--text);box-shadow:inset 0 0 0 1px #354a6b}
+  .seg small{display:block;font-size:10.5px;color:var(--faint);font-weight:600;margin-top:1px}
+  .seg button[aria-pressed="true"] small{color:var(--accent)}
+  .stack{display:grid;gap:14px}
+  input[type="range"]{width:100%;accent-color:var(--accent);height:32px;margin:0;cursor:pointer}
+  input[type="range"]:disabled{opacity:.4;cursor:not-allowed}
+  .speed-val{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+  .hint{color:var(--faint);font-size:12px;line-height:1.5;margin:8px 0 0}
+  .hint code{color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;overflow-wrap:anywhere}
+  .play{
+    width:100%;border:0;cursor:pointer;border-radius:18px;padding:17px 18px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--accent-ink);
+    font:inherit;font-size:17px;font-weight:800;letter-spacing:.01em;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    box-shadow:0 14px 30px rgba(45,212,191,.28);transition:transform .1s,opacity .15s,filter .15s;
+  }
+  .play svg{width:22px;height:22px}
+  .play:active{transform:scale(.985)}
+  .play:disabled{opacity:.55;cursor:wait;box-shadow:none}
+  .play .spin{display:none;width:20px;height:20px;border-radius:50%;border:3px solid rgba(6,35,31,.25);border-top-color:var(--accent-ink);animation:rot .8s linear infinite}
+  .play.busy .spin{display:block}
+  .play.busy .play-ico{display:none}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .status{min-height:20px;color:var(--muted);font-size:13px;line-height:1.45;margin:12px 2px 0;text-align:center}
+  .status.err{color:var(--danger)}
+  .status.ok{color:var(--ok)}
+  .bar{height:8px;border-radius:999px;background:#0d131d;border:1px solid var(--line);overflow:hidden;margin-top:10px;display:none}
+  .bar.show{display:block}
+  .bar i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+  audio{width:100%;margin-top:14px;display:none}
+  audio.show{display:block}
+  .ai-label{
+    display:none;align-items:center;gap:7px;margin-top:12px;
+    border:1px solid #2b5a52;background:rgba(94,234,212,.09);color:var(--accent);
+    font-size:12px;font-weight:750;border-radius:999px;padding:6px 11px;width:fit-content;
+  }
+  .ai-label.show{display:inline-flex}
+  .ai-label svg{width:14px;height:14px}
+  .downloads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:#0d131d;color:var(--text);
+    font:inherit;font-size:14px;font-weight:700;border-radius:14px;padding:13px 10px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;
+    transition:border-color .15s,opacity .15s,transform .1s;
+  }
+  .btn svg{width:17px;height:17px;color:var(--accent);flex:0 0 auto}
+  .btn:active{transform:scale(.98)}
+  .btn:disabled{opacity:.42;cursor:not-allowed}
+  .btn.primary{background:rgba(94,234,212,.12);border-color:#2b5a52}
+  .btn.ghost{font-size:12.5px;padding:9px 12px;color:var(--muted)}
+  .files{display:grid;gap:9px;margin-top:14px}
+  .files:empty{display:none}
+  .file{font-size:12px}
+  .file .row{justify-content:space-between;gap:8px}
+  .file .name{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file .pct{color:var(--faint);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .file .bar{display:block;height:6px;margin-top:5px}
+  .file.done .pct{color:var(--ok)}
+  .file.fail .pct{color:var(--danger)}
+  .engine-rows{display:grid;gap:12px}
+  .engine-row{border:1px solid var(--line);background:#0d131d;border-radius:16px;padding:13px}
+  .engine-row .top{display:flex;align-items:flex-start;gap:10px}
+  .engine-row .top .grow{flex:1;min-width:0}
+  .engine-row b{font-size:14px;display:block}
+  .engine-row p{margin:3px 0 0;color:var(--muted);font-size:12.5px;line-height:1.5}
+  .engine-row .acts{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:11px}
+  .engine-row .acts.single{grid-template-columns:1fr}
+  .history{display:grid;gap:10px}
+  .history:empty::after{content:"Belum ada riwayat. Hasil putar terakhir akan tersimpan di sini.";color:var(--faint);font-size:13px;line-height:1.5}
+  .hist{border:1px solid var(--line);background:#0d131d;border-radius:14px;padding:12px}
+  .hist p{margin:0;font-size:14px;line-height:1.45}
+  .hist p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .hist .meta{color:var(--faint);font-size:11.5px;margin-top:6px;line-height:1.5}
+  .hist .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .hist .acts .btn{padding:8px 12px;font-size:12.5px;border-radius:10px}
+  .hidden{display:none!important}
+  footer{color:var(--faint);font-size:11.5px;line-height:1.65;text-align:center;padding:4px 10px 0}
+  #installBtn{display:none;width:100%;margin:0 0 14px}
+  #installBtn.show{display:flex}
+  @media (max-width:380px){
+    .wrap{padding-left:12px;padding-right:12px}
+    .grid2{grid-template-columns:1fr}
+    .brand p{display:none}
+    .engine{padding:10px 8px}
+    .engine b{font-size:12.5px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+    .play .spin{animation:none;border-top-color:rgba(6,35,31,.25)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="icon.svg" alt="" width="46" height="46">
+    <div class="brand">
+      <h1>Aster TTS</h1>
+      <p>Teks jadi suara, 3 mesin pilihanmu.</p>
+    </div>
+    <span class="pill" id="modelPill"><span class="dot"></span><span id="modelPillText">Memeriksa mesin…</span></span>
+  </header>
+
+  <button class="btn primary" id="installBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+    Pasang aplikasi
+  </button>
+
+  <main>
+    <!-- ===== Pemilih mesin ===== -->
+    <section class="card" aria-labelledby="hEngine">
+      <h2 id="hEngine">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
+        Pilih mesin
+      </h2>
+      <div class="engines" id="engineGrid" role="radiogroup" aria-label="Pilih mesin TTS">
+        <button class="engine" type="button" role="radio" data-engine="arbo" aria-checked="true">
+          <span class="badge">Utama</span>
+          <b>Arbo Nano Sam v3 Plus</b>
+          <small>Bawaan HP · id/en 24 kHz · unduh 2,69 MB</small>
+          <span class="estate" id="estate-arbo"><span class="dot"></span><span>memeriksa…</span></span>
+        </button>
+        <button class="engine" type="button" role="radio" data-engine="tutur" aria-checked="false">
+          <span class="badge">Tutur</span>
+          <b>ArboTTS Nina &amp; Omar v3</b>
+          <small>Wanita/pria · id/en 22,05 kHz · unduh 60,57 MB/suara</small>
+          <span class="estate" id="estate-tutur"><span class="dot"></span><span>memeriksa…</span></span>
+        </button>
+        <button class="engine" type="button" role="radio" data-engine="supertonic" aria-checked="false">
+          <span class="badge">Plus</span>
+          <b>Supertonic 3 Plus</b>
+          <small>31 bahasa · 10 suara preset · unduh 139 MiB</small>
+          <span class="estate" id="estate-supertonic"><span class="dot"></span><span>memeriksa…</span></span>
+        </button>
+      </div>
+      <div class="engine-detail" id="engineDetail" aria-live="polite"></div>
+    </section>
+
+    <!-- ===== Teks ===== -->
+    <section class="card" aria-labelledby="hText">
+      <h2 id="hText">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/></svg>
+        Teks
+      </h2>
+      <label class="field" for="textInput">Tulis atau tempel teks yang mau dibacakan</label>
+      <textarea id="textInput" rows="5" placeholder="Halo! Selamat datang di Aster TTS. Tulis sesuatu, lalu tekan Putar." autocomplete="off"></textarea>
+      <div class="row between" style="margin-top:8px">
+        <span class="count" id="chunkHint"></span>
+        <span class="count" id="charCount">0 karakter</span>
+      </div>
+      <p class="hint" id="textHint"></p>
+    </section>
+
+    <!-- ===== Suara & bahasa per mesin ===== -->
+    <section class="card" aria-labelledby="hVoice">
+      <h2 id="hVoice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+        <span id="voiceTitle">Suara &amp; bahasa</span>
+      </h2>
+      <div class="stack">
+        <!-- Arbo -->
+        <div id="panel-arbo" class="stack">
+          <p class="hint" style="margin:0">Satu suara bawaan <b style="color:var(--text)">Sam</b> (pria), bilingual Indonesia–Inggris, 24 kHz. Tidak ada pilihan suara lain di mesin ini.</p>
+          <div class="grid2">
+            <div>
+              <label class="field" for="arboLang">Bahasa</label>
+              <select id="arboLang">
+                <option value="id">Indonesia (id)</option>
+                <option value="en">Inggris (en)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="speedRangeArbo">Kecepatan <span class="speed-val" data-speed-val>1,00×</span></label>
+              <input type="range" id="speedRangeArbo" data-speed min="0.7" max="1.4" step="0.05" value="1">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tutur Nina/Omar -->
+        <div id="panel-tutur" class="stack hidden">
+          <div>
+            <span class="field" id="tuturVoiceLabel">Suara Tutur</span>
+            <div class="seg" id="tuturVoiceSeg" role="group" aria-labelledby="tuturVoiceLabel">
+              <button type="button" data-tutur-voice="nina" aria-pressed="true">Nina v3.0<small>Wanita · UTMOS 3,652</small></button>
+              <button type="button" data-tutur-voice="omar" aria-pressed="false">Omar v3.1<small>Pria · UTMOS 3,241</small></button>
+            </div>
+          </div>
+          <div class="grid2">
+            <div>
+              <label class="field" for="tuturLang">Bahasa</label>
+              <select id="tuturLang">
+                <option value="id">Indonesia (id)</option>
+                <option value="en">Inggris (en)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field" for="speedRangeTutur">Kecepatan <span class="speed-val" data-speed-val>1,00×</span></label>
+              <input type="range" id="speedRangeTutur" data-speed min="0.7" max="1.4" step="0.05" value="1">
+            </div>
+          </div>
+          <p class="hint" style="margin:0">VITS bilingual Indonesia–Inggris 22,05 kHz, Apache-2.0. Hanya suara terpilih yang diunduh (FP32 60,57 MB); versi INT8 19,3 MB/suara dipakai MCP lokal.</p>
+        </div>
+
+        <!-- Supertonic -->
+        <div id="panel-supertonic" class="stack hidden">
+          <div class="grid2">
+            <div>
+              <label class="field" for="langSelect">Bahasa</label>
+              <select id="langSelect"></select>
+            </div>
+            <div>
+              <label class="field" for="speedRange">Kecepatan <span class="speed-val" data-speed-val>1,00×</span></label>
+              <input type="range" id="speedRange" data-speed min="0.7" max="1.4" step="0.05" value="1">
+            </div>
+          </div>
+          <div>
+            <span class="field" id="qualityLabel">Kualitas (langkah denoising)</span>
+            <div class="seg" id="qualitySeg" role="group" aria-labelledby="qualityLabel">
+              <button type="button" data-step="5" aria-pressed="false">Cepat<small>5 langkah</small></button>
+              <button type="button" data-step="8" aria-pressed="true">Standar<small>8 langkah</small></button>
+              <button type="button" data-step="12" aria-pressed="false">Bagus<small>12 langkah</small></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Suara & Emosi (Supertonic 3 Plus) ===== -->
+    <section class="card hidden" id="suaraEmosiCard" aria-labelledby="hSuaraEmosi">
+      <h2 id="hSuaraEmosi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8L19 20.6l-.8-2-2-.8 2-.8z"/></svg>
+        Suara &amp; Emosi — Supertonic 3 Plus
+      </h2>
+      <div class="stack">
+        <div>
+          <span class="field" id="voiceLabel">Suara preset (F1–F5 wanita · M1–M5 pria)</span>
+          <div class="voices" id="voiceGrid" role="radiogroup" aria-labelledby="voiceLabel"></div>
+          <p class="hint">Ketuk preset untuk memilihnya, atau tekan <b style="color:var(--text)">Uji</b> di bawah preset untuk mendengar contoh bacaan dengan suara itu.</p>
+        </div>
+        <div>
+          <span class="field">Tag emosi</span>
+          <div class="tags" id="tagRow" style="margin-top:0" aria-label="Sisipkan tag emosi ke teks">
+            <button class="chip-btn" type="button" data-tag="&lt;laugh&gt;">Sisip <code>&lt;laugh&gt;</code></button>
+            <button class="chip-btn" type="button" data-tag="&lt;breath&gt;">Sisip <code>&lt;breath&gt;</code></button>
+            <button class="chip-btn" type="button" data-tag="&lt;sigh&gt;">Sisip <code>&lt;sigh&gt;</code></button>
+          </div>
+          <p class="hint">Tag disisipkan ke teks utama di posisi kursor dan hanya bekerja pada Supertonic 3 Plus.</p>
+        </div>
+        <div>
+          <label class="field" for="presetTestText">Teks contoh untuk uji preset</label>
+          <input type="text" id="presetTestText" value="Halo! Ini contoh suara preset Supertonic 3 Plus. Senang bisa membacakan teks untukmu. &lt;laugh&gt;" maxlength="300">
+          <p class="hint">Uji memakai bahasa, kecepatan, dan kualitas yang sedang dipilih. Bila model Supertonic 3 Plus belum terunduh, uji memakai cadangan online edge-tts yang dilabeli jelas.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Putar & unduh ===== -->
+    <section class="card" aria-labelledby="hPlay">
+      <h2 id="hPlay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z" fill="currentColor" stroke="none"/></svg>
+        Putar &amp; unduh
+      </h2>
+      <button class="play" id="playBtn" type="button">
+        <span class="spin" aria-hidden="true"></span>
+        <svg class="play-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1.04 1.04 0 0 0 0-1.76L9.56 4.26A1.03 1.03 0 0 0 8 5.14z"/></svg>
+        <span id="playLabel">Putar</span>
+      </button>
+      <div class="bar" id="synthBar" aria-hidden="true"><i id="synthBarFill"></i></div>
+      <p class="status" id="status" role="status" aria-live="polite">Siap. Pilih mesin, tulis teks, lalu tekan Putar.</p>
+      <span class="ai-label" id="aiLabel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8L19 20.6l-.8-2-2-.8 2-.8z"/></svg>
+        <span id="aiLabelText">Audio hasil AI</span>
+      </span>
+      <audio id="player" controls preload="metadata"></audio>
+      <div class="downloads">
+        <button class="btn" id="dlWav" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+          Unduh WAV
+        </button>
+        <button class="btn" id="dlMp3" type="button" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+          Unduh MP3
+        </button>
+      </div>
+      <p class="hint" id="mp3Hint"></p>
+      <p class="hint">Nama berkas unduhan diawali <code>aster-tts-AI-</code> dan WAV membawa metadata LIST INFO “Audio hasil AI”.</p>
+    </section>
+
+    <!-- ===== Status unduhan tiap mesin ===== -->
+    <section class="card" aria-labelledby="hModel">
+      <h2 id="hModel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.66 3.58 3 8 3s8-1.34 8-3v-13"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+        Status unduhan tiap mesin
+      </h2>
+      <div class="engine-rows">
+        <div class="engine-row">
+          <div class="top"><div class="grow">
+            <b>Arbo Nano Sam v3 Plus</b>
+            <p id="arboModelDesc">Model .pdn 2,69 MB br11 (cold 2,79 MB; terukur 4,79 MB tanpa kompresi brotli dari Hugging Face) diunduh sekali ke IndexedDB perangkat, lalu offline. Runtime WASM + G2P sudah terbundel di aplikasi.</p>
+          </div></div>
+          <div class="files" id="arboFileList"></div>
+          <div class="acts">
+            <button class="btn primary" id="downloadArboBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+              <span id="downloadArboLabel">Unduh Arbo (2,69 MB)</span>
+            </button>
+            <button class="btn ghost" id="deleteArboBtn" type="button">Hapus</button>
+          </div>
+        </div>
+
+        <div class="engine-row">
+          <div class="top"><div class="grow">
+            <b>ArboTTS Tutur — Nina &amp; Omar v3</b>
+            <p id="tuturModelDesc">Model FP32 60,57 MB per suara diunduh sekali ke Cache Storage perangkat, lalu offline. Hanya suara terpilih yang ikut diunduh.</p>
+          </div></div>
+          <div class="files" id="tuturFileList"></div>
+          <div class="acts">
+            <button class="btn primary" id="downloadTuturBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+              <span id="downloadTuturLabel">Unduh Nina (60,57 MB)</span>
+            </button>
+            <button class="btn ghost" id="deleteTuturBtn" type="button">Hapus</button>
+          </div>
+        </div>
+
+        <div class="engine-row">
+          <div class="top"><div class="grow">
+            <b>Supertonic 3 Plus</b>
+            <p id="modelDesc">Model ONNX INT8 139 MiB diunduh sekali ke Cache Storage perangkat, lalu offline. Hanya suara terpilih yang ikut diunduh.</p>
+          </div></div>
+          <div class="files" id="fileList"></div>
+          <div class="acts">
+            <button class="btn primary" id="downloadModelBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+              <span id="downloadModelLabel">Unduh Supertonic 3 Plus (139 MiB)</span>
+            </button>
+            <button class="btn ghost" id="deleteModelBtn" type="button">Hapus</button>
+          </div>
+        </div>
+
+        <div class="engine-row">
+          <div class="top"><div class="grow">
+            <b>Gemma 3 270M IT — AI teks bawaan (opsional)</b>
+            <p>Model teks Google 270M, konteks 32K, 140+ bahasa. Lisensi <b style="color:var(--warn)">Gemma Terms of Use</b> (bukan Apache): bobot tidak dibundel, unduhan gated — kamu terima ketentuannya sendiri di halaman resmi. Jalan lokal via Ollama (<code>gemma3:270m-it-qat</code>) atau llama.cpp GGUF.</p>
+            <p id="gemmaStatus" style="color:var(--warn);font-weight:700">Status: memeriksa Ollama lokal…</p>
+          </div></div>
+          <div class="acts">
+            <button class="btn primary" id="downloadGemmaBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+              <span id="downloadGemmaLabel">Unduh via Ollama lokal</span>
+            </button>
+            <button class="btn ghost" id="deleteGemmaBtn" type="button">Hapus</button>
+          </div>
+          <div class="acts single">
+            <a class="btn ghost" href="https://huggingface.co/google/gemma-3-270m-it" target="_blank" rel="noopener">Buka halaman resmi Google/HF — terima Gemma Terms</a>
+          </div>
+          <p class="hint">Tanpa Ollama lokal: pasang Ollama lalu jalankan <code>ollama run gemma3:270m-it-qat</code>, atau <code>./unduh-model.sh gemma</code> dengan token HF milikmu sendiri.</p>
+        </div>
+
+      </div>
+      <p class="hint">Cadangan online edge-tts hanya dipakai bila model mesin terpilih belum terunduh, dan selalu dilabeli jelas.</p>
+    </section>
+
+    <!-- ===== Riwayat ===== -->
+    <section class="card" aria-labelledby="hHistory">
+      <div class="row between">
+        <h2 id="hHistory" style="margin:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          Riwayat
+        </h2>
+        <button class="btn ghost" id="clearHistoryBtn" type="button">Bersihkan</button>
+      </div>
+      <div class="history" id="historyList" style="margin-top:14px"></div>
+      <p class="hint">Riwayat teks + pengaturan tersimpan lokal di perangkat ini (localStorage), tidak dikirim ke mana pun.</p>
+    </section>
+  </main>
+
+  <footer>
+    Arbo Nano Sam v3 Plus © arbo-team — runtime MIT · model dari Hugging Face arbo-team/arbo-nano-sam-24k<br>
+    ArboTTS Nina v3.0 &amp; Omar v3.1 © ARBO-TEAM — Apache-2.0<br>
+    Supertonic 3 Plus © Supertone Inc — OpenRAIL-M<br>
+    Gemma 3 270M IT © Google — Gemma Terms of Use (opsional, tidak dibundel)<br>
+    Kode Aster TTS MIT · Audio yang dihasilkan adalah audio hasil AI.
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.23.2/dist/ort.min.js" defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

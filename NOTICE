@@ -1,0 +1,8 @@
+AsterTTS — Copyright (C) 2027 Rayhan
+Kode AsterTTS dilisensikan GNU LGPL-3.0 (lihat LICENSE).
+FFmpeg (LGPL) dipakai sebagai program/library terpisah dan TIDAK dibundel dalam repo ini; pengguna memasangnya sendiri dan boleh menggantinya.
+Komponen pihak ketiga dan lisensinya: lihat LICENSES.md
+- Arbo Nano Sam v3 Plus / ArboTTS Nina & Omar: Apache-2.0 (bobot), MIT (kode arboTTS) © ARBO-TEAM
+- Supertonic 3: OpenRAIL-M © 2026 Supertone Inc. (bobot tidak dibundel, diunduh pengguna)
+- Gemma 3 270M IT: © Google, Gemma Terms of Use (bobot TIDAK dibundel; opsi unduh resmi saja)
+- ONNX Runtime: MIT. Capy: proprietari, TIDAK dibundel.
