@@ -32,7 +32,8 @@ Angka jujur:
 ./unduh-model.sh tutur        # Nina+Omar FP32 + INT8 lokal
 ./unduh-model.sh supertonic    # 139 MiB
 ./unduh-model.sh gemma         # opsional: Gemma 3 270M IT (Gemma Terms, gated, tidak dibundel)
-python3 -m http.server 8899 --directory app   # buka di HP, pasang sebagai PWA
+python3 app/server.py                          # PWA + cadangan POST /api/edge-tts, buka http://127.0.0.1:8899/
+python3 -m http.server 8899 --directory app    # alternatif statis saja (tanpa cadangan edge-tts)
 .venv/bin/python mcp/server.py                # MCP stdio untuk agent
 ```
 
